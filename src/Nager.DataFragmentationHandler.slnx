@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Nager.DataFragmentationHandler.UnitTest/Nager.DataFragmentationHandler.UnitTest.csproj" />
+  <Project Path="Nager.DataFragmentationHandler/Nager.DataFragmentationHandler.csproj" />
+</Solution>

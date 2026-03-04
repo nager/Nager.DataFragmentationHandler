@@ -15,14 +15,16 @@ namespace Nager.DataFragmentationHandler.UnitTest
         private readonly SemaphoreSlim _semaphoreSlim = new SemaphoreSlim(0);
 
         [TestMethod]
-        [ExpectedException(typeof(BufferSizeTooSmallException))]
         public void DataPackageHandler_BufferSizeTooSmall()
         {
             var loggerMock = LoggerHelper.GetLogger<DataPackageHandler>();
             var dataPackageAnalyzerMock = new Mock<IDataPackageAnalyzer>();
 
             var dataPackageHandler = new DataPackageHandler(dataPackageAnalyzerMock.Object, bufferSize: 5, loggerMock.Object);
-            dataPackageHandler.AddData(new byte[] { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09 });
+            Assert.ThrowsExactly<BufferSizeTooSmallException>(() =>
+            {
+                dataPackageHandler.AddData(new byte[] { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09 });
+            });
         }
 
         [TestMethod]
