@@ -59,7 +59,7 @@ namespace Nager.DataFragmentationHandler
                 return new DataPackageAnalyzeResult
                 {
                     Status = DataPackageStatus.Truncated,
-                    EndIndex = messageSecondStartIndex
+                    EndIndex = messageSecondStartIndex + 1
                 };
             }
 

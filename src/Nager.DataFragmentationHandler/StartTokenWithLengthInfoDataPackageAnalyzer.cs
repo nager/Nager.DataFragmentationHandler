@@ -33,20 +33,29 @@ namespace Nager.DataFragmentationHandler
                 };
             }
 
-            if (data.Length == 1)
+            if (messageStartIndex > 0)
+            {
+                // Data before the startToken can never become a valid message
+                return new DataPackageAnalyzeResult
+                {
+                    Status = DataPackageStatus.Truncated,
+                    EndIndex = messageStartIndex
+                };
+            }
+
+            if (data.Length < 2)
             {
                 // Only startToken is available, wait for more data
                 return new DataPackageAnalyzeResult
                 {
-                    Status = DataPackageStatus.Uncompleted,
-                    StartIndex = messageStartIndex
+                    Status = DataPackageStatus.Uncompleted
                 };
             }
 
-            var messageLength = data.Slice(messageStartIndex)[1];
-            if (messageLength == 0)
+            var messageLength = data[1];
+            if (messageLength < 2)
             {
-                // Corrupt message length is not possible
+                // Corrupt message length, a message contains at least the startToken and the length info
                 return new DataPackageAnalyzeResult
                 {
                     Status = DataPackageStatus.Truncated,
@@ -56,20 +65,20 @@ namespace Nager.DataFragmentationHandler
 
             if (messageLength > data.Length)
             {
+                // Wait for more data
                 return new DataPackageAnalyzeResult
                 {
-                    Status = DataPackageStatus.Uncompleted,
-                    StartIndex = messageStartIndex
+                    Status = DataPackageStatus.Uncompleted
                 };
             }
 
             return new DataPackageAnalyzeResult
             {
                 Status = DataPackageStatus.Available,
-                StartIndex = messageStartIndex,
-                EndIndex = messageStartIndex + messageLength,
-                ContentStartIndex = messageStartIndex + 2, //StartToken + LengthInfo
-                ContentEndIndex = messageStartIndex + messageLength
+                StartIndex = 0,
+                EndIndex = messageLength,
+                ContentStartIndex = 2, //StartToken + LengthInfo
+                ContentEndIndex = messageLength
             };
         }
     }

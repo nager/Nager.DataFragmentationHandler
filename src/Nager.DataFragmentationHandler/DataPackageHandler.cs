@@ -131,7 +131,7 @@ namespace Nager.DataFragmentationHandler
             */
 
             var bufferDataLength = this.BufferDataLength - requiredSize;
-            Array.Copy(this._buffer, 0, this._buffer, requiredSize, bufferDataLength);
+            Array.Copy(this._buffer, requiredSize, this._buffer, 0, bufferDataLength);
             this._bufferEndPosition = bufferDataLength;
         }
 
@@ -166,7 +166,7 @@ namespace Nager.DataFragmentationHandler
             var dataPackage = new DataPackage
             {
                 RawData = rawData.ToArray(),
-                ContentStartIndex = analyzeResult.ContentStartIndex,
+                ContentStartIndex = analyzeResult.ContentStartIndex - analyzeResult.StartIndex,
                 ContentEndIndex = analyzeResult.ContentEndIndex - analyzeResult.ContentStartIndex
             };
 
