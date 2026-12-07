@@ -55,6 +55,7 @@ namespace Nager.DataFragmentationHandler
         /// </summary>
         /// <param name="rawData"></param>
         /// <exception cref="BufferSizeTooSmallException"></exception>
+        /// <exception cref="InvalidOperationException">The analyzer returned an invalid result</exception>
         public void AddData(byte[] rawData)
         {
             lock (this._syncLock)
@@ -152,14 +153,31 @@ namespace Nager.DataFragmentationHandler
                 case DataPackageStatus.Uncompleted:
                     return false;
                 case DataPackageStatus.Truncated:
-                    this.TruncatedDataRemoved?.Invoke();
+                    if (analyzeResult.EndIndex <= 0 || analyzeResult.EndIndex > data.Length)
+                    {
+                        throw new InvalidOperationException($"Invalid analyze result, EndIndex {analyzeResult.EndIndex} is out of range (1-{data.Length})");
+                    }
+
+                    // Update the buffer before the event is raised, an event subscriber can throw an exception or call AddData again
+                    this.RemoveFirstMessage(analyzeResult.EndIndex);
+
                     this._logger?.LogInformation($"{nameof(ProcessBuffer)} - Truncated data removed");
-                    this.RemoveLastMessage(analyzeResult.EndIndex);
+                    this.TruncatedDataRemoved?.Invoke();
                     return true;
                 case DataPackageStatus.Available:
                     break;
                 default:
                     throw new NotImplementedException("DataAnalyzeStatus is unknown");
+            }
+
+            if (analyzeResult.StartIndex < 0 ||
+                analyzeResult.EndIndex <= analyzeResult.StartIndex ||
+                analyzeResult.EndIndex > data.Length ||
+                analyzeResult.ContentStartIndex < analyzeResult.StartIndex ||
+                analyzeResult.ContentEndIndex < analyzeResult.ContentStartIndex ||
+                analyzeResult.ContentEndIndex > analyzeResult.EndIndex)
+            {
+                throw new InvalidOperationException($"Invalid analyze result, StartIndex {analyzeResult.StartIndex}, EndIndex {analyzeResult.EndIndex}, ContentStartIndex {analyzeResult.ContentStartIndex}, ContentEndIndex {analyzeResult.ContentEndIndex}, data length {data.Length}");
             }
 
             var rawData = data.Slice(analyzeResult.StartIndex, analyzeResult.EndIndex - analyzeResult.StartIndex);
@@ -170,15 +188,10 @@ namespace Nager.DataFragmentationHandler
                 ContentEndIndex = analyzeResult.ContentEndIndex - analyzeResult.ContentStartIndex
             };
 
+            // Update the buffer before the event is raised, an event subscriber can throw an exception or call AddData again
+            this.RemoveFirstMessage(analyzeResult.EndIndex);
+
             this.NewDataPackage?.Invoke(dataPackage);
-
-            this.RemoveLastMessage(analyzeResult.EndIndex);
-
-            if (this._bufferStartPosition == this._bufferEndPosition)
-            {
-                this.ResetBufferPosition();
-                return false;
-            }
 
             return true;
         }
@@ -189,9 +202,14 @@ namespace Nager.DataFragmentationHandler
             this._bufferEndPosition = 0;
         }
 
-        private void RemoveLastMessage(int messageLength)
+        private void RemoveFirstMessage(int messageLength)
         {
             this._bufferStartPosition += messageLength;
+
+            if (this._bufferStartPosition == this._bufferEndPosition)
+            {
+                this.ResetBufferPosition();
+            }
         }
     }
 }

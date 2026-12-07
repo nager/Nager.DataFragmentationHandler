@@ -47,6 +47,7 @@ jobs:
       run: |
         dotnet pack --configuration Release --output $GITHUB_WORKSPACE/out src/Nager.DataFragmentationHandler/Nager.DataFragmentationHandler.csproj
     - name: NuGet login
+      if: github.event_name != 'pull_request'
       uses: NuGet/login@v1
       id: login
       with:
